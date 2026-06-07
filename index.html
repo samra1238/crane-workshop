@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ورشة الكرينات المتحركة - إدارة البلاغات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root { --primary: #2C3E50; --accent: #E67E22; --bg-color: #F4F6F7; --card-bg: #FFFFFF; --text-main: #333333; --text-light: #7F8C8D; }
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+        body { background-color: var(--bg-color); color: var(--text-main); }
+        header { background-color: var(--primary); color: white; padding: 25px 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-bottom: 4px solid var(--accent); }
+        header h1 { font-size: 32px; font-weight: 800; margin-bottom: 5px; }
+        header .subtitle { font-size: 18px; color: var(--accent); font-weight: 600; }
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        #home { background: transparent; box-shadow: none; padding: 0; }
+        .grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .card { background-color: var(--card-bg); border-radius: 12px; padding: 30px 20px; text-align: center; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.3s, box-shadow 0.3s; border: 1px solid #E0E0E0; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); border-color: var(--accent); }
+        .card i { font-size: 40px; color: var(--accent); margin-bottom: 15px; }
+        .card h3 { font-size: 20px; color: var(--primary); }
+        .designer-credit { margin-top: 50px; text-align: center; padding: 18px; background-color: var(--card-bg); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); color: var(--text-light); font-size: 16px; font-weight: 600; border-bottom: 3px solid var(--primary); }
+        .designer-credit strong { color: var(--primary); font-size: 18px; font-weight: 800; margin-right: 5px; }
+        .section { display: none; background-color: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--bg-color); padding-bottom: 15px; }
+        .section-header h2 { color: var(--primary); }
+        .btn-back { background-color: var(--text-light); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-back:hover { background-color: #95a5a6; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--primary); }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; transition: border-color 0.3s; }
+        .form-control:focus { outline: none; border-color: var(--accent); }
+        textarea.form-control { resize: vertical; min-height: 100px; }
+        .btn-submit { background-color: var(--accent); color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: 800; border-radius: 6px; cursor: pointer; width: 100%; transition: background-color 0.3s; }
+        .btn-submit:hover { background-color: #d35400; }
+        .btn-submit:disabled { background-color: #ccc; cursor: not-allowed; }
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: right; border-bottom: 1px solid #eee; }
+        th { background-color: var(--primary); color: white; }
+        tr:hover { background-color: #f9f9f9; }
+        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 14px; font-weight: bold; background-color: #eee; }
+        .actions { display: flex; gap: 10px; margin-top: 30px; justify-content: center; }
+        .btn-print { background-color: #27ae60; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;}
+        .btn-delete { background-color: #e74c3c; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;}
+        @media print { body { background-color: white; } header, .actions, .btn-back, .designer-credit { display: none !important; } .container { margin: 0; padding: 0; width: 100%; max-width: 100%; } .section { box-shadow: none; border: none; padding: 0; } table, th, td { border: 1px solid #000; } th { background-color: #f2f2f2; color: black; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fa-solid fa-gears"></i> ورشة الكرينات المتحركة</h1>
+        <p class="subtitle">إدارة نظام بلاغات الورشة</p>
+    </header>
+
+    <div class="container">
+        <div id="home" class="section" style="display: block;">
+            <div class="grid-menu">
+                <div class="card" onclick="openSection('new-fault')">
+                    <i class="fa-solid fa-circle-plus"></i>
+                    <h3>بلاغ جديد</h3>
+                </div>
+                <div class="card" onclick="openSection('fault-status')">
+                    <i class="fa-solid fa-spinner"></i>
+                    <h3>حالة العطل</h3>
+                </div>
+                <div class="card" onclick="openSection('general-notes')">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <h3>ملاحظات عامة</h3>
+                </div>
+                <div class="card" onclick="openSection('supervision-login')">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <h3>الإشراف والمتابعة</h3>
+                </div>
+            </div>
+            <div class="designer-credit">
+                مصمم الموقع: <strong>باشمهندس سمرة أحمد</strong>
+            </div>
+        </div>
+
+        <div id="new-fault" class="section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-circle-plus"></i> تسجيل بلاغ جديد</h2>
+                <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
+            </div>
+            <div class="form-group">
+                <label>اسم/نوع العطل</label>
+                <input type="text" id="faultName" class="form-control" placeholder="أدخل تفاصيل العطل هنا...">
+            </div>
+            <div class="form-group">
+                <label>زمن حدوث العطل</label>
+                <input type="datetime-local" id="faultTime" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>اسم المهندس المشرف</label>
+                <input type="text" id="engineerName" class="form-control" placeholder="أدخل اسم المهندس...">
+            </div>
+            <button class="btn-submit" id="btnSaveNew" onclick="saveNewFault()"><i class="fa-solid fa-floppy-disk"></i> حفظ البيانات</button>
+        </div>
+
+        <div id="fault-status" class="section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-spinner"></i> تحديث حالة العطل</h2>
+                <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
+            </div>
+            <div class="form-group">
+                <label>اختر البلاغ</label>
+                <select id="statusFaultSelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+                <label>الحالة الحالية</label>
+                <select id="faultCurrentStatus" class="form-control">
+                    <option value="قيد الانتظار">قيد الانتظار</option>
+                    <option value="جاري العمل">جاري العمل</option>
+                    <option value="تحت الصيانة">تحت الصيانة</option>
+                    <option value="بانتظار قطع غيار">بانتظار قطع غيار</option>
+                    <option value="تم الإصلاح">تم الإصلاح</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>الفترة الزمنية المتوقعة لإزالة العطل</label>
+                <input type="text" id="faultExpectedTime" class="form-control" placeholder="مثال: ساعتين، يوم عمل، إلخ...">
+            </div>
+            <button class="btn-submit" id="btnSaveStatus" onclick="saveStatus()"><i class="fa-solid fa-floppy-disk"></i> حفظ البيانات</button>
+        </div>
+
+        <div id="general-notes" class="section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-clipboard-list"></i> إضافة ملاحظات</h2>
+                <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
+            </div>
+            <div class="form-group">
+                <label>اختر البلاغ</label>
+                <select id="notesFaultSelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+                <label>الملاحظات العامة</label>
+                <textarea id="faultNotesText" class="form-control" placeholder="اكتب ملاحظاتك هنا..."></textarea>
+            </div>
+            <button class="btn-submit" id="btnSaveNotes" onclick="saveNotes()"><i class="fa-solid fa-floppy-disk"></i> حفظ البيانات</button>
+        </div>
+
+        <div id="supervision-login" class="section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-lock"></i> دخول المشرف</h2>
+                <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
+            </div>
+            <div class="form-group">
+                <label>كلمة المرور</label>
+                <input type="password" id="adminPassword" class="form-control" placeholder="أدخل كلمة المرور...">
+            </div>
+            <button class="btn-submit" onclick="checkPassword()"><i class="fa-solid fa-right-to-bracket"></i> دخول</button>
+        </div>
+
+        <div id="supervision-dashboard" class="section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-chart-line"></i> تقرير الأعطال والمتابعة</h2>
+                <button class="btn-back" onclick="openSection('home')">خروج</button>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>اسم العطل</th>
+                            <th>زمن العطل</th>
+                            <th>المهندس المشرف</th>
+                            <th>الحالة</th>
+                            <th>الزمن المتوقع</th>
+                            <th>الملاحظات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <tr><td colspan="6" style="text-align:center;">جاري تحميل البيانات...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="actions">
+                <button class="btn-print" onclick="window.print()"><i class="fa-solid fa-print"></i> طباعة التقرير</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // بيانات مشروعك الفعلي على Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyAWGTxhwZLvIhqMiJtJzagNJA97OaJtl-A",
+            authDomain: "crane-workshop.firebaseapp.com",
+            projectId: "crane-workshop",
+            storageBucket: "crane-workshop.firebasestorage.app",
+            messagingSenderId: "318091406797",
+            appId: "1:318091406797:web:832037d155b0af56c56884",
+            measurementId: "G-9R6HWR065C"
+        };
+
+        // تهيئة قاعدة البيانات
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        
+        let faultsCache = []; 
+
+        window.openSection = function(sectionId) {
+            document.querySelectorAll('.section').forEach(el => el.style.display = 'none');
+            document.getElementById(sectionId).style.display = sectionId === 'home' ? 'block' : 'block';
+            
+            if(sectionId === 'fault-status' || sectionId === 'general-notes') {
+                loadFaultsForDropdowns();
+            }
+            if(sectionId === 'supervision-login') {
+                document.getElementById('adminPassword').value = '';
+            }
+        };
+
+        async function loadFaultsForDropdowns() {
+            if(!db) return;
+            try {
+                const q = query(collection(db, "faults"), orderBy("timestamp", "desc"));
+                const querySnapshot = await getDocs(q);
+                faultsCache = [];
+                let options = '<option value="">-- اختر العطل --</option>';
+                
+                querySnapshot.forEach((docSnap) => {
+                    let fault = { id: docSnap.id, ...docSnap.data() };
+                    faultsCache.push(fault);
+                    options += `<option value="${fault.id}">${fault.name} (${formatDate(fault.time)})</option>`;
+                });
+
+                document.getElementById('statusFaultSelect').innerHTML = options;
+                document.getElementById('notesFaultSelect').innerHTML = options;
+            } catch(e) {
+                console.error("Error loading faults: ", e);
+            }
+        }
+
+        window.saveNewFault = async function() {
+            const name = document.getElementById('faultName').value;
+            const time = document.getElementById('faultTime').value;
+            const engineer = document.getElementById('engineerName').value;
+            const btn = document.getElementById('btnSaveNew');
+
+            if(!name || !time || !engineer) {
+                return Swal.fire({ icon: 'error', title: 'خطأ', text: 'يرجى إكمال جميع الحقول' });
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+
+            try {
+                await addDoc(collection(db, "faults"), {
+                    name: name,
+                    time: time,
+                    engineer: engineer,
+                    status: 'تم الإبلاغ',
+                    expectedTime: 'غير محدد',
+                    notes: 'لا توجد ملاحظات',
+                    timestamp: serverTimestamp()
+                });
+                
+                Swal.fire({ icon: 'success', title: 'تم', text: 'تم رفع السجل لقاعدة البيانات المشتركة!' });
+                document.getElementById('faultName').value = '';
+                document.getElementById('faultTime').value = '';
+                document.getElementById('engineerName').value = '';
+                window.openSection('home');
+            } catch(e) {
+                Swal.fire({ icon: 'error', title: 'خطأ', text: 'فشل الاتصال بقاعدة البيانات' });
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ البيانات';
+            }
+        };
+
+        window.saveStatus = async function() {
+            const id = document.getElementById('statusFaultSelect').value;
+            const status = document.getElementById('faultCurrentStatus').value;
+            const expected = document.getElementById('faultExpectedTime').value;
+            const btn = document.getElementById('btnSaveStatus');
+
+            if(!id) return Swal.fire({ icon: 'warning', text: 'يرجى اختيار العطل أولاً' });
+
+            btn.disabled = true;
+            try {
+                const faultRef = doc(db, "faults", id);
+                await updateDoc(faultRef, {
+                    status: status,
+                    expectedTime: expected || 'غير محدد'
+                });
+                Swal.fire({ icon: 'success', title: 'تم', text: 'تم تحديث حالة العطل!' });
+                document.getElementById('faultExpectedTime').value = '';
+                window.openSection('home');
+            } catch(e) {
+                console.error(e);
+            } finally { btn.disabled = false; }
+        };
+
+        window.saveNotes = async function() {
+            const id = document.getElementById('notesFaultSelect').value;
+            const newNotes = document.getElementById('faultNotesText').value;
+            const btn = document.getElementById('btnSaveNotes');
+
+            if(!id || !newNotes) return Swal.fire({ icon: 'warning', text: 'أكمل البيانات المطلوبة' });
+
+            btn.disabled = true;
+            try {
+                let fault = faultsCache.find(f => f.id === id);
+                let updatedNotes = fault.notes === 'لا توجد ملاحظات' ? newNotes : fault.notes + ` | ` + newNotes;
+
+                const faultRef = doc(db, "faults", id);
+                await updateDoc(faultRef, { notes: updatedNotes });
+                
+                Swal.fire({ icon: 'success', title: 'تم', text: 'تمت إضافة الملاحظة!' });
+                document.getElementById('faultNotesText').value = '';
+                window.openSection('home');
+            } catch(e) {
+                console.error(e);
+            } finally { btn.disabled = false; }
+        };
+
+        window.checkPassword = function() {
+            if(document.getElementById('adminPassword').value === '7171') {
+                window.openSection('supervision-dashboard');
+                loadDashboardData();
+            } else {
+                Swal.fire({ icon: 'error', title: 'خطأ', text: 'كلمة المرور غير صحيحة!' });
+            }
+        };
+
+        async function loadDashboardData() {
+            const tbody = document.getElementById('reportTableBody');
+            try {
+                const q = query(collection(db, "faults"), orderBy("timestamp", "desc"));
+                const querySnapshot = await getDocs(q);
+                
+                if(querySnapshot.empty) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">لا توجد بلاغات مسجلة حتى الآن</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                querySnapshot.forEach((docSnap) => {
+                    const fault = docSnap.data();
+                    let statusColor = '#3498db';
+                    if(fault.status === 'تم الإصلاح') statusColor = '#2ecc71';
+                    else if(fault.status === 'جاري العمل' || fault.status === 'تحت الصيانة') statusColor = '#f39c12';
+                    else if(fault.status === 'بانتظار قطع غيار') statusColor = '#e74c3c';
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${fault.name}</strong></td>
+                            <td>${formatDate(fault.time)}</td>
+                            <td><span style="color: var(--primary); font-weight: 600;">${fault.engineer}</span></td>
+                            <td><span class="status-badge" style="background-color: ${statusColor}20; color: ${statusColor}; border: 1px solid ${statusColor};">${fault.status}</span></td>
+                            <td>${fault.expectedTime}</td>
+                            <td>${fault.notes}</td>
+                        </tr>
+                    `;
+                });
+            } catch (e) {
+                console.error(e);
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:red;">خطأ في الاتصال بقاعدة البيانات</td></tr>';
+            }
+        }
+
+        function formatDate(dateStr) {
+            if(!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toLocaleString('ar-EG');
+        }
+    </script>
+</body>
+</html>
