@@ -7,8 +7,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <style>
-        :root { --primary: #2C3E50; --accent: #E67E22; --bg-color: #F4F6F7; --card-bg: #FFFFFF; --text-main: #333333; --text-light: #7F8C8D; }
+        :root { --primary: #2C3E50; --accent: #E67E22; --bg-color: #F4F6F7; --card-bg: #FFFFFF; --text-main: #333333; --text-light: #7F8C8D; --success: #27ae60; --danger: #e74c3c; }
         * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
         body { background-color: var(--bg-color); color: var(--text-main); }
         
@@ -16,13 +18,20 @@
         header h1 { font-size: 32px; font-weight: 800; margin-bottom: 5px; }
         header .subtitle { font-size: 18px; color: var(--accent); font-weight: 600; }
         
-        /* User Session UI */
-        .user-session-bar { margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); display: none; justify-content: center; align-items: center; gap: 15px; }
+        .user-session-bar { margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1); display: none; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap; }
         .user-name-display { font-size: 16px; font-weight: bold; color: #ecf0f1; background: rgba(0,0,0,0.2); padding: 5px 15px; border-radius: 20px; }
-        .btn-logout { background-color: #e74c3c; color: white; border: none; padding: 5px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-logout { background-color: var(--danger); color: white; border: none; padding: 5px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.3s; }
         .btn-logout:hover { background-color: #c0392b; }
+        .btn-change-pin { background-color: #3498db; color: white; border: none; padding: 5px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; transition: 0.3s; }
 
         .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        
+        /* Stats Bar */
+        .stats-bar { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; justify-content: center; }
+        .stat-card { background: white; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); flex: 1; min-width: 120px; border-top: 3px solid var(--primary); }
+        .stat-card h4 { color: var(--text-light); font-size: 14px; margin-bottom: 5px; }
+        .stat-card span { font-size: 24px; font-weight: 800; color: var(--primary); }
+
         #home { background: transparent; box-shadow: none; padding: 0; }
         .grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
         .card { background-color: var(--card-bg); border-radius: 12px; padding: 30px 20px; text-align: center; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.3s, box-shadow 0.3s; border: 1px solid #E0E0E0; }
@@ -36,55 +45,87 @@
         .section { display: none; background-color: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); animation: fadeIn 0.4s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         
-        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--bg-color); padding-bottom: 15px; }
-        .section-header h2 { color: var(--primary); }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--bg-color); padding-bottom: 15px; flex-wrap: wrap; gap: 10px;}
+        .section-header h2 { color: var(--primary); font-size: 22px; }
         .btn-back { background-color: var(--text-light); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: 600; }
-        .btn-back:hover { background-color: #95a5a6; }
         
         .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--primary); }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--primary); font-size: 15px;}
         .form-control { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; transition: border-color 0.3s; }
         .form-control:focus { outline: none; border-color: var(--accent); }
         .form-control:disabled { background-color: #f2f2f2; cursor: not-allowed; font-weight: bold; color: var(--primary); }
         textarea.form-control { resize: vertical; min-height: 100px; }
         
-        .btn-submit { background-color: var(--accent); color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: 800; border-radius: 6px; cursor: pointer; width: 100%; transition: background-color 0.3s; }
+        .btn-submit { background-color: var(--accent); color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: 800; border-radius: 6px; cursor: pointer; width: 100%; transition: 0.3s; }
         .btn-submit:hover { background-color: #d35400; }
         .btn-submit:disabled { background-color: #ccc; cursor: not-allowed; }
         
+        /* Admin Dashboard Tabs & Filters */
+        .admin-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;}
+        .admin-tab { flex: 1; padding: 10px; background: #eee; border: none; font-weight: bold; border-radius: 6px; cursor: pointer; color: var(--text-light); }
+        .admin-tab.active { background: var(--primary); color: white; }
+
+        .filters-container { display: flex; gap: 10px; margin-bottom: 20px; background: #f9f9f9; padding: 15px; border-radius: 8px; flex-wrap: wrap;}
+        .filters-container .form-control { padding: 8px; font-size: 14px; flex: 1; min-width: 150px;}
+        
+        .table-responsive { overflow-x: auto; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { padding: 12px; text-align: right; border-bottom: 1px solid #eee; }
+        th { background-color: var(--primary); color: white; white-space: nowrap; }
+        tr:hover { background-color: #f9f9f9; }
+        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background-color: #eee; white-space: nowrap;}
+        
+        .actions-cell { display: flex; gap: 8px; justify-content: flex-start; }
+        .btn-icon { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; color: white; font-size: 12px; font-weight: bold; }
+        .btn-del { background: var(--danger); }
+        .btn-log { background: #34495e; }
+        .btn-app { background: var(--success); }
+
+        .actions { display: flex; gap: 10px; margin-top: 20px; justify-content: center; flex-wrap: wrap; }
+        .btn-print { background-color: var(--success); color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;}
+        .btn-pdf { background-color: #c0392b; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;}
+
         /* Auth Tabs */
         .auth-tabs { display: flex; gap: 10px; margin-bottom: 25px; }
         .auth-tab-btn { flex: 1; padding: 10px; background: #eee; border: none; font-weight: bold; cursor: pointer; border-radius: 6px; font-size: 16px; color: var(--text-light); transition: 0.3s;}
         .auth-tab-btn.active { background: var(--primary); color: white; }
-
-        .table-responsive { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 15px; text-align: right; border-bottom: 1px solid #eee; }
-        th { background-color: var(--primary); color: white; }
-        tr:hover { background-color: #f9f9f9; }
-        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 14px; font-weight: bold; background-color: #eee; }
         
-        @media print { body { background-color: white; } header, .actions, .btn-back, .designer-credit, .user-session-bar { display: none !important; } .container { margin: 0; padding: 0; width: 100%; max-width: 100%; } .section { box-shadow: none; border: none; padding: 0; } table, th, td { border: 1px solid #000; } th { background-color: #f2f2f2; color: black; } }
+        /* Activity Log List */
+        .log-list { max-height: 300px; overflow-y: auto; text-align: right; padding: 10px; background: #f9f9f9; border-radius: 8px; border: 1px solid #eee; }
+        .log-item { padding: 8px 0; border-bottom: 1px dashed #ccc; font-size: 14px; }
+        .log-item span { color: var(--primary); font-weight: bold; }
+        .log-date { font-size: 12px; color: var(--text-light); display: block; margin-bottom: 3px; }
+
+        @media print { body { background-color: white; } header, .actions, .btn-back, .designer-credit, .user-session-bar, .filters-container, .admin-tabs, .actions-cell { display: none !important; } .container { margin: 0; padding: 0; width: 100%; max-width: 100%; } .section { box-shadow: none; border: none; padding: 0; } table, th, td { border: 1px solid #000; } th { background-color: #f2f2f2; color: black; } }
     </style>
 </head>
 <body>
 
     <header>
-        <h1><i class="fa-solid fa-gears"></i> ورشة الكرينات المتحركة</h1>
+        <h1><i class="fa-solid fa-truck-monster"></i> ورشة الكرينات المتحركة</h1>
         <p class="subtitle">إدارة نظام بلاغات الورشة</p>
         
         <div class="user-session-bar" id="userSessionBar">
             <div class="user-name-display"><i class="fa-solid fa-user-check"></i> المهندس: <span id="currentEngineerName"></span></div>
+            <button class="btn-change-pin" onclick="changeEngineerPin()"><i class="fa-solid fa-key"></i> تغيير الرمز</button>
             <button class="btn-logout" onclick="logoutEngineer()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج</button>
         </div>
     </header>
 
     <div class="container">
+        
         <div id="home" class="section" style="display: block;">
+            <div class="stats-bar" id="homeStats">
+                <div class="stat-card"><h4>إجمالي البلاغات</h4><span id="st-total">0</span></div>
+                <div class="stat-card" style="border-top-color: var(--danger);"><h4>مفتوحة / جديدة</h4><span id="st-new">0</span></div>
+                <div class="stat-card" style="border-top-color: var(--accent);"><h4>قيد المعالجة</h4><span id="st-prog">0</span></div>
+                <div class="stat-card" style="border-top-color: var(--success);"><h4>تم الإصلاح</h4><span id="st-fixed">0</span></div>
+            </div>
+
             <div class="grid-menu">
                 <div class="card" onclick="openSection('auth-section')">
                     <i class="fa-solid fa-address-card"></i>
-                    <h3>بوابة المهندسين (تسجيل/دخول)</h3>
+                    <h3>بوابة المهندسين</h3>
                 </div>
                 <div class="card" onclick="openSection('new-fault')">
                     <i class="fa-solid fa-circle-plus"></i>
@@ -92,15 +133,15 @@
                 </div>
                 <div class="card" onclick="openSection('fault-status')">
                     <i class="fa-solid fa-spinner"></i>
-                    <h3>حالة العطل</h3>
+                    <h3>تحديث عطل</h3>
                 </div>
                 <div class="card" onclick="openSection('general-notes')">
                     <i class="fa-solid fa-clipboard-list"></i>
-                    <h3>ملاحظات عامة</h3>
+                    <h3>إضافة ملاحظات</h3>
                 </div>
                 <div class="card" onclick="openSection('supervision-login')">
                     <i class="fa-solid fa-shield-halved"></i>
-                    <h3>الإشراف والمتابعة</h3>
+                    <h3>الإدارة والمتابعة</h3>
                 </div>
             </div>
             <div class="designer-credit">
@@ -116,7 +157,7 @@
             
             <div class="auth-tabs">
                 <button class="auth-tab-btn active" id="tab-login" onclick="switchAuthTab('login')">تسجيل الدخول</button>
-                <button class="auth-tab-btn" id="tab-register" onclick="switchAuthTab('register')">مهندس جديد</button>
+                <button class="auth-tab-btn" id="tab-register" onclick="switchAuthTab('register')">طلب تسجيل جديد</button>
             </div>
 
             <div id="form-login">
@@ -133,10 +174,10 @@
                     <input type="text" id="regName" class="form-control" placeholder="أدخل الاسم الصريح...">
                 </div>
                 <div class="form-group">
-                    <label>رقم سري جديد (مكون من 4 أرقام فقط)</label>
+                    <label>رقم سري جديد (4 أرقام - لا يكرر)</label>
                     <input type="password" id="regPin" class="form-control" maxlength="4" placeholder="مثال: 1234">
                 </div>
-                <button class="btn-submit" id="btnRegister" onclick="registerEngineer()"><i class="fa-solid fa-user-plus"></i> حفظ البيانات وتسجيل</button>
+                <button class="btn-submit" id="btnRegister" onclick="registerEngineer()"><i class="fa-solid fa-paper-plane"></i> إرسال طلب للإدارة</button>
             </div>
         </div>
 
@@ -146,18 +187,22 @@
                 <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
             </div>
             <div class="form-group">
-                <label>اسم/نوع العطل</label>
-                <input type="text" id="faultName" class="form-control" placeholder="أدخل تفاصيل العطل هنا...">
+                <label>رقم البلاغ (تلقائي)</label>
+                <input type="text" id="faultBlNumber" class="form-control" disabled>
             </div>
             <div class="form-group">
-                <label>زمن حدوث العطل</label>
-                <input type="datetime-local" id="faultTime" class="form-control">
+                <label>تاريخ ووقت الإبلاغ (تلقائي)</label>
+                <input type="text" id="faultTimeAuto" class="form-control" disabled>
             </div>
             <div class="form-group">
-                <label>المهندس المشرف (مُعبأ تلقائياً)</label>
-                <input type="text" id="engineerName" class="form-control" disabled>
+                <label>المهندس المشرف (تلقائي)</label>
+                <input type="text" id="engineerNameAuto" class="form-control" disabled>
             </div>
-            <button class="btn-submit" id="btnSaveNew" onclick="saveNewFault()"><i class="fa-solid fa-floppy-disk"></i> حفظ البيانات</button>
+            <div class="form-group">
+                <label>اسم/وصف العطل بدقة</label>
+                <textarea id="faultName" class="form-control" placeholder="أدخل تفاصيل العطل والمعدة هنا..."></textarea>
+            </div>
+            <button class="btn-submit" id="btnSaveNew" onclick="saveNewFault()"><i class="fa-solid fa-floppy-disk"></i> حفظ البلاغ</button>
         </div>
 
         <div id="fault-status" class="section">
@@ -170,25 +215,25 @@
                 <select id="statusFaultSelect" class="form-control"></select>
             </div>
             <div class="form-group">
-                <label>الحالة الحالية</label>
+                <label>الحالة الجديدة</label>
                 <select id="faultCurrentStatus" class="form-control">
-                    <option value="قيد الانتظار">قيد الانتظار</option>
-                    <option value="جاري العمل">جاري العمل</option>
-                    <option value="تحت الصيانة">تحت الصيانة</option>
-                    <option value="بانتظار قطع غيار">بانتظار قطع غيار</option>
+                    <option value="جديد">جديد</option>
+                    <option value="تحت المعالجة">تحت المعالجة</option>
+                    <option value="في انتظار قطع غيار">في انتظار قطع غيار</option>
                     <option value="تم الإصلاح">تم الإصلاح</option>
+                    <option value="مغلق">مغلق</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>الفترة الزمنية المتوقعة لإزالة العطل</label>
-                <input type="text" id="faultExpectedTime" class="form-control" placeholder="مثال: ساعتين، يوم عمل، إلخ...">
+                <label>الفترة الزمنية المتوقعة (اختياري)</label>
+                <input type="text" id="faultExpectedTime" class="form-control" placeholder="مثال: يومين، أسبوع...">
             </div>
             <button class="btn-submit" id="btnSaveStatus" onclick="saveStatus()"><i class="fa-solid fa-floppy-disk"></i> حفظ التحديث</button>
         </div>
 
         <div id="general-notes" class="section">
             <div class="section-header">
-                <h2><i class="fa-solid fa-clipboard-list"></i> إضافة ملاحظات</h2>
+                <h2><i class="fa-solid fa-clipboard-list"></i> إضافة ملاحظة لسجل البلاغ</h2>
                 <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
             </div>
             <div class="form-group">
@@ -196,57 +241,119 @@
                 <select id="notesFaultSelect" class="form-control"></select>
             </div>
             <div class="form-group">
-                <label>الملاحظات العامة</label>
-                <textarea id="faultNotesText" class="form-control" placeholder="اكتب ملاحظاتك هنا..."></textarea>
+                <label>الملاحظة</label>
+                <textarea id="faultNotesText" class="form-control" placeholder="اكتب ملاحظاتك وتفاصيل العمل هنا..."></textarea>
             </div>
             <button class="btn-submit" id="btnSaveNotes" onclick="saveNotes()"><i class="fa-solid fa-floppy-disk"></i> إضافة الملاحظة</button>
         </div>
 
         <div id="supervision-login" class="section">
             <div class="section-header">
-                <h2><i class="fa-solid fa-lock"></i> دخول المشرف الإداري</h2>
+                <h2><i class="fa-solid fa-lock"></i> دخول الإدارة</h2>
                 <button class="btn-back" onclick="openSection('home')">عودة للرئيسية</button>
             </div>
             <div class="form-group">
-                <label>كلمة المرور للإدارة</label>
-                <input type="password" id="adminPassword" class="form-control" placeholder="أدخل كلمة المرور...">
+                <label>الرقم السري الخاص بالإدارة</label>
+                <input type="password" id="adminPassword" class="form-control" placeholder="أدخل الرقم السري...">
             </div>
-            <button class="btn-submit" onclick="checkPassword()"><i class="fa-solid fa-right-to-bracket"></i> فتح التقرير</button>
+            <button class="btn-submit" onclick="checkAdminPassword()"><i class="fa-solid fa-right-to-bracket"></i> فتح اللوحة</button>
         </div>
 
         <div id="supervision-dashboard" class="section">
             <div class="section-header">
-                <h2><i class="fa-solid fa-chart-line"></i> تقرير الأعطال والمتابعة</h2>
-                <button class="btn-back" onclick="openSection('home')">خروج من التقرير</button>
+                <h2><i class="fa-solid fa-chart-line"></i> لوحة الإدارة الشاملة</h2>
+                <button class="btn-back" onclick="openSection('home')">خروج</button>
             </div>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>اسم العطل</th>
-                            <th>زمن العطل</th>
-                            <th>المهندس المُبلغ</th>
-                            <th>الحالة</th>
-                            <th>الزمن المتوقع</th>
-                            <th>سجل الملاحظات والتحديثات</th>
-                        </tr>
-                    </thead>
-                    <tbody id="reportTableBody">
-                        <tr><td colspan="6" style="text-align:center;">جاري تحميل البيانات...</td></tr>
-                    </tbody>
-                </table>
+
+            <div class="admin-tabs">
+                <button class="admin-tab active" id="tab-faults" onclick="switchAdminTab('faults')">سجل الأعطال</button>
+                <button class="admin-tab" id="tab-requests" onclick="switchAdminTab('requests')">طلبات التسجيل (<span id="reqCount">0</span>)</button>
+                <button class="admin-tab" id="tab-settings" onclick="switchAdminTab('settings')">إعدادات النظام</button>
             </div>
-            <div class="actions">
-                <button class="btn-print" onclick="window.print()"><i class="fa-solid fa-print"></i> طباعة التقرير</button>
+
+            <div id="admin-faults">
+                <div class="filters-container">
+                    <input type="text" id="searchFilter" class="form-control" placeholder="بحث بالرقم، العطل، أو المهندس..." onkeyup="filterDashboardTable()">
+                    <select id="statusFilter" class="form-control" onchange="filterDashboardTable()">
+                        <option value="">كل الحالات</option>
+                        <option value="جديد">جديد</option>
+                        <option value="تحت المعالجة">تحت المعالجة</option>
+                        <option value="في انتظار قطع غيار">في انتظار قطع غيار</option>
+                        <option value="تم الإصلاح">تم الإصلاح</option>
+                        <option value="مغلق">مغلق</option>
+                    </select>
+                    <input type="date" id="dateFilter" class="form-control" onchange="filterDashboardTable()">
+                </div>
+
+                <div class="table-responsive">
+                    <table id="mainFaultsTable">
+                        <thead>
+                            <tr>
+                                <th>رقم البلاغ</th>
+                                <th>التاريخ</th>
+                                <th>العطل/المعدة</th>
+                                <th>المهندس</th>
+                                <th>الحالة</th>
+                                <th class="no-print">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                            <tr><td colspan="6" style="text-align:center;">جاري تحميل البيانات...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="actions no-print">
+                    <button class="btn-print" onclick="window.print()"><i class="fa-solid fa-print"></i> طباعة التقرير</button>
+                    <button class="btn-pdf" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> تصدير PDF</button>
+                </div>
             </div>
+
+            <div id="admin-requests" style="display:none;">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم المهندس</th>
+                                <th>الرقم السري</th>
+                                <th>تاريخ الطلب</th>
+                                <th>الحالة</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="admin-settings" style="display:none;">
+                <div class="form-group" style="background:#f9f9f9; padding:20px; border-radius:8px; margin-bottom:20px;">
+                    <label>تغيير الرقم السري للإدارة</label>
+                    <input type="password" id="newAdminPin" class="form-control" placeholder="أدخل الرقم الجديد..." style="margin-bottom:10px;">
+                    <button class="btn-submit" onclick="changeAdminPin()" style="width:auto;"><i class="fa-solid fa-lock"></i> حفظ الرقم الجديد</button>
+                </div>
+                
+                <div style="background:#f9f9f9; padding:20px; border-radius:8px; display:flex; gap:15px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:200px;">
+                        <label>نسخة احتياطية (تنزيل)</label>
+                        <button class="btn-submit" onclick="backupData()" style="background-color:var(--success);"><i class="fa-solid fa-download"></i> تحميل نسخة البيانات</button>
+                    </div>
+                    <div style="flex:1; min-width:200px;">
+                        <label>استعادة البيانات (رفع)</label>
+                        <input type="file" id="restoreFile" accept=".json" class="form-control" style="margin-bottom:10px;">
+                        <button class="btn-submit" onclick="restoreData()" style="background-color:var(--danger);"><i class="fa-solid fa-upload"></i> استعادة النسخة</button>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, setDoc, getDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, setDoc, getDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // بيانات اتصال Firebase
+        // بيانات مشروعك الفعلي
         const firebaseConfig = {
             apiKey: "AIzaSyAWGTxhwZLvIhqMiJtJzagNJA97OaJtl-A",
             authDomain: "crane-workshop.firebaseapp.com",
@@ -261,185 +368,253 @@
         const db = getFirestore(app);
         
         let faultsCache = []; 
-        
-        // التحقق من الجلسة (تسجيل الدخول)
-        function getLoggedInEngineer() {
-            return localStorage.getItem('crane_logged_engineer');
+        let currentAdminPin = "7171"; // افتراضي لحين جلبه من السحابة
+
+        // ==========================================
+        // أدوات مساعدة للوقت والتاريخ
+        // ==========================================
+        function getCurrentDateTimeString() {
+            const d = new Date();
+            const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            return `${date} ${time}`;
         }
 
-        function updateSessionUI() {
+        function extractDate(dateTimeStr) {
+            if(!dateTimeStr) return '';
+            return dateTimeStr.split(' ')[0]; // Returns YYYY-MM-DD
+        }
+
+        // ==========================================
+        // إدارة الجلسات (تسجيل الدخول / الخروج)
+        // ==========================================
+        function getLoggedInEngineer() { return localStorage.getItem('crane_logged_engineer'); }
+        function getLoggedInPin() { return localStorage.getItem('crane_logged_pin'); }
+
+        window.updateSessionUI = function() {
             const engineer = getLoggedInEngineer();
             if(engineer) {
                 document.getElementById('userSessionBar').style.display = 'flex';
                 document.getElementById('currentEngineerName').innerText = engineer;
+                document.getElementById('engineerNameAuto').value = engineer;
             } else {
                 document.getElementById('userSessionBar').style.display = 'none';
+                document.getElementById('engineerNameAuto').value = '';
             }
         }
         updateSessionUI();
 
-        // التبديل بين نماذج الدخول والتسجيل
         window.switchAuthTab = function(tab) {
             document.getElementById('tab-login').classList.remove('active');
             document.getElementById('tab-register').classList.remove('active');
             document.getElementById('form-login').style.display = 'none';
             document.getElementById('form-register').style.display = 'none';
-
             document.getElementById(`tab-${tab}`).classList.add('active');
             document.getElementById(`form-${tab}`).style.display = 'block';
         }
 
-        // تسجيل مهندس جديد
         window.registerEngineer = async function() {
             const name = document.getElementById('regName').value.trim();
             const pin = document.getElementById('regPin').value;
             const btn = document.getElementById('btnRegister');
 
-            if(!name || pin.length !== 4) {
-                return Swal.fire('تنبيه', 'يرجى إدخال الاسم والتأكد من أن الرقم السري مكون من 4 أرقام.', 'warning');
-            }
+            if(!name || pin.length !== 4) return Swal.fire('تنبيه', 'أكمل الاسم والرقم السري (4 أرقام)', 'warning');
 
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التسجيل...';
-
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الإرسال...';
             try {
-                // استخدام الرقم السري كمعرف للمستند للتأكد من عدم تكراره ولتسهيل الدخول به
                 const engineerRef = doc(db, "engineers", pin);
                 const docSnap = await getDoc(engineerRef);
-
                 if (docSnap.exists()) {
-                    Swal.fire('خطأ', 'هذا الرقم السري مستخدم مسبقاً، اختر رقماً آخر.', 'error');
+                    Swal.fire('مرفوض', 'الرقم السري مستخدم مسبقاً. اختر رقماً آخر.', 'error');
                 } else {
-                    await setDoc(engineerRef, { name: name });
-                    localStorage.setItem('crane_logged_engineer', name);
-                    updateSessionUI();
-                    Swal.fire('تم بنجاح', `مرحباً بك يا مهندس ${name}، تم تسجيلك ودخولك للنظام.`, 'success');
-                    window.openSection('home');
+                    await setDoc(engineerRef, { 
+                        name: name, 
+                        status: 'قيد المراجعة',
+                        date: getCurrentDateTimeString()
+                    });
+                    Swal.fire('تم الإرسال', 'تم إرسال طلبك للإدارة. لا يمكنك الدخول حتى تتم الموافقة.', 'success');
+                    switchAuthTab('login');
+                    document.getElementById('regName').value = ''; document.getElementById('regPin').value = '';
                 }
-            } catch(e) {
-                Swal.fire('خطأ', 'فشل الاتصال بقاعدة البيانات.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> حفظ البيانات وتسجيل';
-            }
+            } catch(e) { Swal.fire('خطأ', 'فشل الاتصال', 'error'); } 
+            finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال طلب للإدارة'; }
         };
 
-        // تسجيل الدخول
         window.loginEngineer = async function() {
             const pin = document.getElementById('loginPin').value;
             const btn = document.getElementById('btnLogin');
+            if(pin.length !== 4) return Swal.fire('تنبيه', 'الرقم السري 4 أرقام.', 'warning');
 
-            if(pin.length !== 4) return Swal.fire('تنبيه', 'الرقم السري يجب أن يكون 4 أرقام.', 'warning');
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الدخول...';
-
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...';
             try {
-                const engineerRef = doc(db, "engineers", pin);
-                const docSnap = await getDoc(engineerRef);
-
+                const docSnap = await getDoc(doc(db, "engineers", pin));
                 if (docSnap.exists()) {
-                    const engName = docSnap.data().name;
-                    localStorage.setItem('crane_logged_engineer', engName);
-                    updateSessionUI();
-                    Swal.fire('أهلاً بك', `تم تسجيل الدخول بنجاح يا مهندس ${engName}.`, 'success');
-                    document.getElementById('loginPin').value = '';
-                    window.openSection('home');
-                } else {
-                    Swal.fire('خطأ', 'الرقم السري غير صحيح أو غير مسجل.', 'error');
-                }
-            } catch(e) {
-                Swal.fire('خطأ', 'فشل الاتصال بالخادم.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> دخول للنظام';
-            }
+                    const data = docSnap.data();
+                    if(data.status === 'قيد المراجعة') {
+                        Swal.fire('انتظار', 'حسابك ما زال قيد المراجعة من قبل الإدارة.', 'warning');
+                    } else if (data.status === 'مرفوض') {
+                        Swal.fire('عفواً', 'تم رفض طلب تسجيلك.', 'error');
+                    } else {
+                        // Approved
+                        localStorage.setItem('crane_logged_engineer', data.name);
+                        localStorage.setItem('crane_logged_pin', pin);
+                        updateSessionUI();
+                        Swal.fire('مرحباً', `تم الدخول بنجاح يا مهندس ${data.name}.`, 'success');
+                        document.getElementById('loginPin').value = '';
+                        window.openSection('home');
+                    }
+                } else { Swal.fire('خطأ', 'الرقم غير مسجل.', 'error'); }
+            } catch(e) { Swal.fire('خطأ', 'فشل الاتصال.', 'error'); } 
+            finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> دخول للنظام'; }
         };
 
-        // تسجيل الخروج
         window.logoutEngineer = function() {
             localStorage.removeItem('crane_logged_engineer');
+            localStorage.removeItem('crane_logged_pin');
             updateSessionUI();
-            Swal.fire('تم', 'تم تسجيل الخروج من النظام.', 'success');
+            Swal.fire('تم', 'تم تسجيل الخروج.', 'success');
             window.openSection('auth-section');
         };
 
-        // التحكم في التنقلات وحماية الأقسام
-        window.openSection = function(sectionId) {
-            // الأقسام المحمية
+        window.changeEngineerPin = async function() {
+            const currentPin = getLoggedInPin();
+            const { value: newPin } = await Swal.fire({
+                title: 'تغيير الرقم السري الخاص بك',
+                input: 'password',
+                inputLabel: 'أدخل 4 أرقام جديدة',
+                inputAttributes: { maxlength: 4, autocapitalize: 'off', autocorrect: 'off' },
+                showCancelButton: true, confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء'
+            });
+
+            if (newPin && newPin.length === 4) {
+                if(newPin === currentPin) return Swal.fire('عفواً', 'هذا هو رقمك الحالي', 'warning');
+                
+                const checkSnap = await getDoc(doc(db, "engineers", newPin));
+                if(checkSnap.exists()) return Swal.fire('مرفوض', 'هذا الرقم محجوز لمهندس آخر', 'error');
+
+                try {
+                    const engName = getLoggedInEngineer();
+                    await setDoc(doc(db, "engineers", newPin), { name: engName, status: 'مقبول', date: getCurrentDateTimeString() });
+                    await deleteDoc(doc(db, "engineers", currentPin)); // Delete old doc
+                    localStorage.setItem('crane_logged_pin', newPin);
+                    Swal.fire('تم', 'تم تغيير رقمك السري بنجاح', 'success');
+                } catch(e) { Swal.fire('خطأ', 'فشل الحفظ', 'error'); }
+            }
+        };
+
+        // ==========================================
+        // التنقل بين الأقسام
+        // ==========================================
+        window.openSection = async function(sectionId) {
             const protectedSections = ['new-fault', 'fault-status', 'general-notes'];
-            
             if(protectedSections.includes(sectionId) && !getLoggedInEngineer()) {
-                Swal.fire('صلاحيات غير كافية', 'يرجى تسجيل الدخول أولاً للوصول إلى النظام.', 'warning');
+                Swal.fire('صلاحيات غير كافية', 'يرجى تسجيل الدخول أولاً للوصول لهذا القسم.', 'warning');
                 return window.openSection('auth-section');
             }
 
             document.querySelectorAll('.section').forEach(el => el.style.display = 'none');
             document.getElementById(sectionId).style.display = 'block';
             
-            if(sectionId === 'fault-status' || sectionId === 'general-notes') {
-                loadFaultsForDropdowns();
-            }
-            if(sectionId === 'new-fault') {
-                // تعبئة حقل المهندس تلقائياً
-                document.getElementById('engineerName').value = getLoggedInEngineer();
-            }
-            if(sectionId === 'supervision-login') {
+            if(sectionId === 'home') {
+                loadHomeStats();
+            } else if(sectionId === 'fault-status' || sectionId === 'general-notes') {
+                await loadFaultsData(); 
+                populateDropdowns();
+            } else if(sectionId === 'new-fault') {
+                document.getElementById('faultTimeAuto').value = getCurrentDateTimeString();
+                generateNextBLNumber();
+            } else if(sectionId === 'supervision-login') {
                 document.getElementById('adminPassword').value = '';
             }
         };
 
-        async function loadFaultsForDropdowns() {
-            if(!db) return;
+        // ==========================================
+        // البلاغات (إضافة، تحديث، ملاحظات، سجلات)
+        // ==========================================
+        async function loadFaultsData() {
             try {
                 const q = query(collection(db, "faults"), orderBy("timestamp", "desc"));
                 const querySnapshot = await getDocs(q);
                 faultsCache = [];
-                let options = '<option value="">-- اختر العطل --</option>';
-                
-                querySnapshot.forEach((docSnap) => {
-                    let fault = { id: docSnap.id, ...docSnap.data() };
-                    faultsCache.push(fault);
-                    options += `<option value="${fault.id}">${fault.name} (${formatDate(fault.time)})</option>`;
-                });
+                querySnapshot.forEach((docSnap) => { faultsCache.push({ id: docSnap.id, ...docSnap.data() }); });
+                return faultsCache;
+            } catch(e) { console.error(e); return []; }
+        }
 
-                document.getElementById('statusFaultSelect').innerHTML = options;
-                document.getElementById('notesFaultSelect').innerHTML = options;
-            } catch(e) {}
+        async function loadHomeStats() {
+            await loadFaultsData();
+            let total = faultsCache.length;
+            let nnew = 0, prog = 0, fixed = 0;
+            faultsCache.forEach(f => {
+                if(f.status === 'جديد') nnew++;
+                else if(f.status === 'تحت المعالجة' || f.status === 'في انتظار قطع غيار') prog++;
+                else if(f.status === 'تم الإصلاح') fixed++;
+            });
+            document.getElementById('st-total').innerText = total;
+            document.getElementById('st-new').innerText = nnew;
+            document.getElementById('st-prog').innerText = prog;
+            document.getElementById('st-fixed').innerText = fixed;
+        }
+
+        function populateDropdowns() {
+            let options = '<option value="">-- اختر البلاغ --</option>';
+            faultsCache.forEach(f => {
+                // Show open faults preferably
+                options += `<option value="${f.id}">[${f.blNumber}] ${f.name} - ${f.engineer}</option>`;
+            });
+            document.getElementById('statusFaultSelect').innerHTML = options;
+            document.getElementById('notesFaultSelect').innerHTML = options;
+        }
+
+        async function generateNextBLNumber() {
+            try {
+                const countSnap = await getDoc(doc(db, "settings", "counter"));
+                let nextNum = 1;
+                if(countSnap.exists()) nextNum = countSnap.data().lastNum + 1;
+                document.getElementById('faultBlNumber').value = `BL-${String(nextNum).padStart(4, '0')}`;
+            } catch(e) { document.getElementById('faultBlNumber').value = 'BL-Error'; }
+        }
+
+        function createLogEntry(actionStr) {
+            return {
+                user: getLoggedInEngineer(),
+                action: actionStr,
+                time: getCurrentDateTimeString()
+            };
         }
 
         window.saveNewFault = async function() {
+            const bl = document.getElementById('faultBlNumber').value;
+            const timeStr = document.getElementById('faultTimeAuto').value;
             const name = document.getElementById('faultName').value;
-            const time = document.getElementById('faultTime').value;
             const engineer = getLoggedInEngineer();
             const btn = document.getElementById('btnSaveNew');
 
-            if(!name || !time) return Swal.fire('خطأ', 'يرجى إدخال تفاصيل العطل والزمن', 'error');
+            if(!name) return Swal.fire('خطأ', 'يرجى كتابة تفاصيل العطل', 'error');
 
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
-
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
             try {
+                const log = createLogEntry('إنشاء بلاغ جديد');
                 await addDoc(collection(db, "faults"), {
+                    blNumber: bl,
                     name: name,
-                    time: time,
+                    time: timeStr,
                     engineer: engineer,
-                    status: 'تم الإبلاغ',
+                    status: 'جديد',
                     expectedTime: 'غير محدد',
-                    notes: 'لا توجد ملاحظات سابقة',
-                    timestamp: serverTimestamp()
+                    logs: [log],
+                    timestamp: Date.now()
                 });
                 
-                Swal.fire('تم', 'تم رفع السجل لقاعدة البيانات!', 'success');
+                // Update counter
+                const numOnly = parseInt(bl.replace('BL-', ''));
+                await setDoc(doc(db, "settings", "counter"), { lastNum: numOnly });
+                
+                Swal.fire('تم', 'تم رفع السجل بنجاح!', 'success');
                 document.getElementById('faultName').value = '';
-                document.getElementById('faultTime').value = '';
                 window.openSection('home');
-            } catch(e) {
-                Swal.fire('خطأ', 'فشل الحفظ', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ البيانات';
-            }
+            } catch(e) { Swal.fire('خطأ', 'فشل الحفظ', 'error'); } 
+            finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ البلاغ'; }
         };
 
         window.saveStatus = async function() {
@@ -447,107 +622,298 @@
             const status = document.getElementById('faultCurrentStatus').value;
             const expected = document.getElementById('faultExpectedTime').value;
             const btn = document.getElementById('btnSaveStatus');
-            const engineer = getLoggedInEngineer();
 
-            if(!id) return Swal.fire('تنبيه', 'اختر العطل أولاً', 'warning');
+            if(!id) return Swal.fire('تنبيه', 'اختر البلاغ أولاً', 'warning');
 
             btn.disabled = true;
             try {
                 let fault = faultsCache.find(f => f.id === id);
-                let statusUpdateNote = `\n[تحديث الحالة لـ: ${status} | المدة: ${expected || 'غير محدد'} | بواسطة المهندس: ${engineer}]`;
-                let updatedNotes = fault.notes === 'لا توجد ملاحظات سابقة' ? statusUpdateNote : fault.notes + statusUpdateNote;
+                let logs = fault.logs || [];
+                let actionDesc = `تحديث الحالة إلى [${status}]`;
+                if(expected) actionDesc += ` - المدة المتوقعة: ${expected}`;
+                logs.push(createLogEntry(actionDesc));
 
-                const faultRef = doc(db, "faults", id);
-                await updateDoc(faultRef, {
+                await updateDoc(doc(db, "faults", id), {
                     status: status,
-                    expectedTime: expected || 'غير محدد',
-                    notes: updatedNotes // توثيق التحديث في الملاحظات
+                    expectedTime: expected || fault.expectedTime || 'غير محدد',
+                    logs: logs
                 });
                 Swal.fire('تم', 'تم تحديث حالة العطل!', 'success');
                 document.getElementById('faultExpectedTime').value = '';
                 window.openSection('home');
-            } catch(e) {
-                console.error(e);
-            } finally { btn.disabled = false; }
+            } catch(e) { Swal.fire('خطأ', 'فشل الحفظ', 'error'); } 
+            finally { btn.disabled = false; }
         };
 
         window.saveNotes = async function() {
             const id = document.getElementById('notesFaultSelect').value;
-            const newNotes = document.getElementById('faultNotesText').value;
+            const note = document.getElementById('faultNotesText').value;
             const btn = document.getElementById('btnSaveNotes');
-            const engineer = getLoggedInEngineer();
 
-            if(!id || !newNotes) return Swal.fire('تنبيه', 'أكمل البيانات', 'warning');
+            if(!id || !note) return Swal.fire('تنبيه', 'أكمل البيانات', 'warning');
 
             btn.disabled = true;
             try {
                 let fault = faultsCache.find(f => f.id === id);
-                let noteWithAuthor = `\n[ملاحظة: ${newNotes} | بواسطة المهندس: ${engineer}]`;
-                let updatedNotes = fault.notes === 'لا توجد ملاحظات سابقة' ? noteWithAuthor : fault.notes + noteWithAuthor;
+                let logs = fault.logs || [];
+                logs.push(createLogEntry(`إضافة ملاحظة: ${note}`));
 
-                const faultRef = doc(db, "faults", id);
-                await updateDoc(faultRef, { notes: updatedNotes });
-                
-                Swal.fire('تم', 'تمت إضافة الملاحظة!', 'success');
+                await updateDoc(doc(db, "faults", id), { logs: logs });
+                Swal.fire('تم', 'تمت إضافة الملاحظة لسجل النشاط!', 'success');
                 document.getElementById('faultNotesText').value = '';
                 window.openSection('home');
-            } catch(e) {
-                console.error(e);
-            } finally { btn.disabled = false; }
+            } catch(e) { Swal.fire('خطأ', 'فشل الحفظ', 'error'); } 
+            finally { btn.disabled = false; }
         };
 
-        window.checkPassword = function() {
-            if(document.getElementById('adminPassword').value === '7171') {
-                window.openSection('supervision-dashboard');
-                loadDashboardData();
-            } else {
-                Swal.fire('خطأ', 'كلمة المرور غير صحيحة!', 'error');
-            }
-        };
-
-        async function loadDashboardData() {
-            const tbody = document.getElementById('reportTableBody');
+        // ==========================================
+        // قسم الإدارة والمتابعة
+        // ==========================================
+        window.checkAdminPassword = async function() {
+            const pass = document.getElementById('adminPassword').value;
             try {
-                const q = query(collection(db, "faults"), orderBy("timestamp", "desc"));
-                const querySnapshot = await getDocs(q);
+                const s = await getDoc(doc(db, "settings", "admin"));
+                if(s.exists()) currentAdminPin = s.data().pin;
+            } catch(e) {} // Fallback to 7171
+
+            if(pass === currentAdminPin) {
+                window.openSection('supervision-dashboard');
+                loadAdminData();
+            } else { Swal.fire('خطأ', 'الرقم السري للإدارة غير صحيح!', 'error'); }
+        };
+
+        window.switchAdminTab = function(tab) {
+            document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            
+            document.getElementById('admin-faults').style.display = 'none';
+            document.getElementById('admin-requests').style.display = 'none';
+            document.getElementById('admin-settings').style.display = 'none';
+            
+            document.getElementById(`admin-${tab}`).style.display = 'block';
+        }
+
+        async function loadAdminData() {
+            await loadFaultsData();
+            renderDashboardTable(faultsCache);
+            await loadPendingRequests();
+        }
+
+        // --- سجل الأعطال والفلاتر ---
+        window.filterDashboardTable = function() {
+            const sText = document.getElementById('searchFilter').value.toLowerCase();
+            const sStatus = document.getElementById('statusFilter').value;
+            const sDate = document.getElementById('dateFilter').value; // YYYY-MM-DD
+
+            const filtered = faultsCache.filter(f => {
+                const matchText = (f.blNumber && f.blNumber.toLowerCase().includes(sText)) || 
+                                  (f.name && f.name.toLowerCase().includes(sText)) || 
+                                  (f.engineer && f.engineer.toLowerCase().includes(sText));
+                const matchStatus = sStatus === "" || f.status === sStatus;
+                const matchDate = sDate === "" || extractDate(f.time) === sDate;
                 
-                if(querySnapshot.empty) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">لا توجد بلاغات مسجلة حتى الآن</td></tr>';
-                    return;
-                }
+                return matchText && matchStatus && matchDate;
+            });
+            renderDashboardTable(filtered);
+        };
 
-                tbody.innerHTML = '';
-                querySnapshot.forEach((docSnap) => {
-                    const fault = docSnap.data();
-                    let statusColor = '#3498db';
-                    if(fault.status === 'تم الإصلاح') statusColor = '#2ecc71';
-                    else if(fault.status === 'جاري العمل' || fault.status === 'تحت الصيانة') statusColor = '#f39c12';
-                    else if(fault.status === 'بانتظار قطع غيار') statusColor = '#e74c3c';
-
-                    // تنسيق الملاحظات لتظهر بشكل مرتب كقائمة
-                    let formattedNotes = fault.notes.replace(/\n/g, '<br>');
-
-                    tbody.innerHTML += `
-                        <tr>
-                            <td><strong>${fault.name}</strong></td>
-                            <td style="white-space: nowrap;">${formatDate(fault.time)}</td>
-                            <td><span style="color: var(--primary); font-weight: 600;">${fault.engineer}</span></td>
-                            <td><span class="status-badge" style="background-color: ${statusColor}20; color: ${statusColor}; border: 1px solid ${statusColor};">${fault.status}</span></td>
-                            <td>${fault.expectedTime}</td>
-                            <td style="font-size:14px; text-align:right; line-height: 1.6;">${formattedNotes}</td>
-                        </tr>
-                    `;
-                });
-            } catch (e) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:red;">خطأ في الاتصال بقاعدة البيانات</td></tr>';
+        function renderDashboardTable(data) {
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+            if(data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">لا توجد بيانات مطابقة</td></tr>';
+                return;
             }
+
+            data.forEach((fault) => {
+                let statusColor = '#3498db';
+                if(fault.status === 'تم الإصلاح' || fault.status === 'مغلق') statusColor = '#27ae60';
+                else if(fault.status === 'تحت المعالجة') statusColor = '#f39c12';
+                else if(fault.status === 'في انتظار قطع غيار') statusColor = '#e74c3c';
+                else if(fault.status === 'جديد') statusColor = '#2980b9';
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${fault.blNumber || '-'}</strong></td>
+                        <td style="white-space: nowrap;">${extractDate(fault.time)}</td>
+                        <td>${fault.name}</td>
+                        <td><span style="color: var(--primary); font-weight: 600;">${fault.engineer}</span></td>
+                        <td><span class="status-badge" style="background-color: ${statusColor}20; color: ${statusColor}; border: 1px solid ${statusColor};">${fault.status}</span></td>
+                        <td class="actions-cell no-print">
+                            <button class="btn-icon btn-log" onclick="viewActivityLog('${fault.id}')" title="سجل النشاط"><i class="fa-solid fa-clock-rotate-left"></i></button>
+                            <button class="btn-icon btn-del" onclick="deleteFaultRecord('${fault.id}')" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
         }
 
-        function formatDate(dateStr) {
-            if(!dateStr) return '';
-            const d = new Date(dateStr);
-            return d.toLocaleString('ar-EG');
+        window.viewActivityLog = function(id) {
+            const fault = faultsCache.find(f => f.id === id);
+            let htmlStr = `<div class="log-list">`;
+            if(fault.logs && fault.logs.length > 0) {
+                // Reverse to show newest first
+                [...fault.logs].reverse().forEach(log => {
+                    htmlStr += `
+                    <div class="log-item">
+                        <span class="log-date"><i class="fa-regular fa-clock"></i> ${log.time}</span>
+                        <span>${log.user}</span>: ${log.action}
+                    </div>`;
+                });
+            } else { htmlStr += `<p style="text-align:center;">لا توجد سجلات</p>`; }
+            htmlStr += `</div>`;
+
+            Swal.fire({ title: `سجل نشاط البلاغ: ${fault.blNumber}`, html: htmlStr, width: 600, confirmButtonText: 'إغلاق' });
+        };
+
+        window.deleteFaultRecord = async function(id) {
+            const res = await Swal.fire({
+                title: 'تأكيد الحذف',
+                text: "هل أنت متأكد من حذف هذا البلاغ نهائياً؟",
+                icon: 'warning',
+                showCancelButton: true, confirmButtonColor: '#e74c3c', confirmButtonText: 'نعم، احذف', cancelButtonText: 'إلغاء'
+            });
+            if(res.isConfirmed) {
+                await deleteDoc(doc(db, "faults", id));
+                Swal.fire('حُذف!', 'تم حذف البلاغ بنجاح.', 'success');
+                loadAdminData(); // Refresh
+            }
+        };
+
+        // --- طلبات التسجيل ---
+        async function loadPendingRequests() {
+            const tbody = document.getElementById('requestsTableBody');
+            try {
+                const snap = await getDocs(collection(db, "engineers"));
+                let count = 0;
+                tbody.innerHTML = '';
+                snap.forEach(d => {
+                    let eng = d.data();
+                    let pin = d.id;
+                    if(eng.status === 'قيد المراجعة') {
+                        count++;
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${eng.name}</strong></td>
+                                <td>${pin}</td>
+                                <td style="white-space: nowrap;">${extractDate(eng.date)}</td>
+                                <td><span class="status-badge" style="background:#f39c12; color:white;">${eng.status}</span></td>
+                                <td class="actions-cell">
+                                    <button class="btn-icon btn-app" onclick="approveEngineer('${pin}')"><i class="fa-solid fa-check"></i> موافقة</button>
+                                    <button class="btn-icon btn-del" onclick="rejectEngineer('${pin}')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+                document.getElementById('reqCount').innerText = count;
+                if(count === 0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">لا توجد طلبات معلقة</td></tr>';
+            } catch(e) {}
         }
+
+        window.approveEngineer = async function(pin) {
+            await updateDoc(doc(db, "engineers", pin), { status: 'مقبول' });
+            Swal.fire('تم', 'تمت الموافقة وتفعيل الحساب', 'success');
+            loadPendingRequests();
+        };
+
+        window.rejectEngineer = async function(pin) {
+            const res = await Swal.fire({ title: 'تأكيد', text: "سيتم حذف هذا الطلب نهائياً.", showCancelButton: true, confirmButtonText: 'نعم، ارفض واحذف' });
+            if(res.isConfirmed) {
+                await deleteDoc(doc(db, "engineers", pin));
+                Swal.fire('تم', 'تم حذف الطلب', 'success');
+                loadPendingRequests();
+            }
+        };
+
+        // --- إعدادات النظام (النسخ والرمز) ---
+        window.changeAdminPin = async function() {
+            const newPin = document.getElementById('newAdminPin').value;
+            if(!newPin) return Swal.fire('خطأ', 'أدخل رقماً جديداً', 'error');
+            await setDoc(doc(db, "settings", "admin"), { pin: newPin });
+            currentAdminPin = newPin;
+            document.getElementById('newAdminPin').value = '';
+            Swal.fire('تم', 'تم تغيير الرقم السري للإدارة بنجاح', 'success');
+        };
+
+        window.backupData = async function() {
+            await loadFaultsData();
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(faultsCache));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", `crane_backup_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        };
+
+        window.restoreData = function() {
+            const fileObj = document.getElementById('restoreFile').files[0];
+            if(!fileObj) return Swal.fire('خطأ', 'الرجاء اختيار ملف JSON أولاً', 'error');
+            
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    Swal.fire({title: 'جاري الاستعادة', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                    for(let i=0; i<data.length; i++) {
+                        let item = data[i];
+                        let id = item.id;
+                        delete item.id; // لا نحفظ الـ id كحقل داخلي
+                        await setDoc(doc(db, "faults", id), item);
+                    }
+                    Swal.fire('تم', 'تمت استعادة البيانات بنجاح', 'success');
+                    loadAdminData();
+                } catch(err) { Swal.fire('خطأ', 'الملف تالف أو غير مدعوم', 'error'); }
+            };
+            reader.readAsText(fileObj);
+        };
+
+        // ==========================================
+        // تصدير PDF
+        // ==========================================
+        window.exportPDF = function() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Note: Native Arabic text generation in raw jsPDF requires custom fonts. 
+            // We'll use english titles for table headers to ensure PDF structure doesn't break, 
+            // while data will be outputted as best as autoTable can.
+            doc.text("Crane Workshop Faults Report", 105, 10, { align: 'center' });
+            
+            // الحصول على البيانات المفلترة الموجودة حالياً في الجدول
+            const sText = document.getElementById('searchFilter').value.toLowerCase();
+            const sStatus = document.getElementById('statusFilter').value;
+            const sDate = document.getElementById('dateFilter').value;
+            
+            const filteredData = faultsCache.filter(f => {
+                const matchText = (f.blNumber && f.blNumber.toLowerCase().includes(sText)) || 
+                                  (f.name && f.name.toLowerCase().includes(sText)) || 
+                                  (f.engineer && f.engineer.toLowerCase().includes(sText));
+                const matchStatus = sStatus === "" || f.status === sStatus;
+                const matchDate = sDate === "" || extractDate(f.time) === sDate;
+                return matchText && matchStatus && matchDate;
+            });
+
+            const tableBody = filteredData.map(f => [
+                f.blNumber || '-',
+                extractDate(f.time),
+                f.name,
+                f.status,
+                f.engineer
+            ]);
+
+            doc.autoTable({
+                head: [['BL No.', 'Date', 'Fault Description', 'Status', 'Engineer']],
+                body: tableBody,
+                startY: 20,
+                styles: { halign: 'right' },
+                headStyles: { halign: 'center', fillColor: [44, 62, 80] }
+            });
+            
+            doc.save(`Faults_Report_${Date.now()}.pdf`);
+        };
+
     </script>
 </body>
 </html>
